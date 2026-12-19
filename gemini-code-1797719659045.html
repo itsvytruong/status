@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office Hours & Live Status</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: transparent;
+      padding: 6px;
+      color: #2f2f2f;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e6e6e3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    /* Section Headers */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #787774;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-label.status-hdr {
+      margin-top: 18px;
+      margin-bottom: 12px;
+    }
+
+    /* Schedule Rows */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sched-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px 6px 10px;
+      border-radius: 7px;
+      background: #f9f9f8;
+      gap: 6px;
+    }
+    .sched-row.hard-stop {
+      background: #edf4fc;
+    }
+    .sched-label,
+    .sched-time {
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: #2f2f2f;
+      padding: 2px 4px;
+      border-radius: 4px;
+      outline: none;
+    }
+    .sched-row.hard-stop .sched-label,
+    .sched-row.hard-stop .sched-time {
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .sched-label {
+      flex: 1;
+      min-width: 0;
+      margin-left: -4px;
+    }
+    .sched-time {
+      text-align: right;
+      width: 115px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sched-label:hover,
+    .sched-time:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+    .sched-label:focus,
+    .sched-time:focus {
+      border-color: #c7c7c4;
+      background: #ffffff;
+    }
+
+    /* Row hover actions */
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .sched-row:hover .row-actions {
+      opacity: 1;
+    }
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: #b5b5b0;
+      font-size: 13px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #2f2f2f;
+    }
+    .icon-btn.star.active {
+      color: #2563eb;
+    }
+    .icon-btn.del:hover {
+      color: #e05252;
+    }
+
+    /* Add New Block Bar */
+    .add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .add-input {
+      border: 1px dashed #d8d8d4;
+      background: #fafaf9;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: #2f2f2f;
+      outline: none;
+    }
+    .add-input.label {
+      flex: 1;
+      min-width: 0;
+    }
+    .add-input.time {
+      width: 110px;
+    }
+    .add-input:focus {
+      border-style: solid;
+      border-color: #b8b8b3;
+      background: #ffffff;
+    }
+    .add-btn {
+      border: 1px solid #e2e2df;
+      background: #f5f5f4;
+      color: #44403c;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .add-btn:hover {
+      background: #e7e5e4;
+    }
+
+    /* Person Status Blocks */
+    .person-block {
+      margin-bottom: 14px;
+    }
+    .person-block:last-child {
+      margin-bottom: 0;
+    }
+    .person-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .person-name {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Status Pill Badges */
+    .status-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .status-pill.open {
+      background: #d7f5e6;
+      color: #13623e;
+    }
+    .status-pill.deep-work {
+      background: #dbeaff;
+      color: #1d4ed8;
+    }
+    .status-pill.on-call {
+      background: #fef0c7;
+      color: #92400e;
+    }
+    .status-pill.off-duty {
+      background: #f1f1ef;
+      color: #57534e;
+    }
+
+    /* 2x2 Tactile Status Button Grid */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .status-btn {
+      border: 1px solid #e2e2df;
+      background: #ffffff;
+      color: #2f2f2f;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+    }
+    .status-btn:hover {
+      background: #f7f7f5;
+      border-color: #d0d0cc;
+    }
+    .status-btn:active {
+      transform: translateY(1px);
+    }
+    .status-btn.active {
+      font-weight: 700;
+    }
+    .status-btn.active.open {
+      background: #edfbf4;
+      border-color: #86efac;
+      color: #13623e;
+    }
+    .status-btn.active.deep-work {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .status-btn.active.on-call {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .status-btn.active.off-duty {
+      background: #f5f5f4;
+      border-color: #a8a29e;
+      color: #44403c;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="section-label">⏰ Office Hours &amp; Shutdown</div>
+    <div class="schedule-list" id="scheduleList"></div>
+
+    <form class="add-row" id="addBlockForm">
+      <input
+        type="text"
+        id="newLabelInput"
+        class="add-input label"
+        placeholder="+ Add block (e.g., Dog Walk)..."
+        autocomplete="off"
+      />
+      <input
+        type="text"
+        id="newTimeInput"
+        class="add-input time"
+        placeholder="Time (e.g., 3:00)"
+        autocomplete="off"
+      />
+      <button type="submit" class="add-btn">Add</button>
+    </form>
+
+    <div class="section-label status-hdr">Live Status</div>
+    <div id="statusContainer"></div>
+  </div>
+
+  <script>
+    const SCHED_KEY = "home_os_office_hours_v2";
+    const STATUS_KEY = "home_os_live_status_v1";
+
+    const STATUS_OPTIONS = [
+      { key: "open", label: "Open" },
+      { key: "deep-work", label: "Deep Work" },
+      { key: "on-call", label: "On Call" },
+      { key: "off-duty", label: "Off Duty" }
+    ];
+
+    const defaultSchedule = [
+      { id: "s1", label: "Lunch Block", time: "12:00 – 1:00", highlight: false },
+      { id: "s2", label: "Quiet Calls", time: "1:00 – 4:30", highlight: false },
+      { id: "s3", label: "Hard Stop", time: "5:00 PM", highlight: true }
+    ];
+
+    const defaultStatuses = {
+      vy: "open",
+      justin: "deep-work"
+    };
+
+    const PEOPLE = [
+      { id: "vy", emoji: "👩🏻", name: "Vy" },
+      { id: "justin", emoji: "👨🏻", name: "Justin" }
+    ];
+
+    let schedule = JSON.parse(localStorage.getItem(SCHED_KEY)) || defaultSchedule;
+    let statuses = JSON.parse(localStorage.getItem(STATUS_KEY)) || defaultStatuses;
+
+    function saveSchedule() {
+      localStorage.setItem(SCHED_KEY, JSON.stringify(schedule));
+    }
+
+    function renderSchedule() {
+      const list = document.getElementById("scheduleList");
+      list.innerHTML = "";
+
+      schedule.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "sched-row" + (item.highlight ? " hard-stop" : "");
+        row.innerHTML = `
+          <input type="text" class="sched-label" value="${item.label.replace(/"/g, "&quot;")}" aria-label="Edit block name" />
+          <input type="text" class="sched-time" value="${item.time.replace(/"/g, "&quot;")}" aria-label="Edit block time" />
+          <div class="row-actions">
+            <button type="button" class="icon-btn star ${item.highlight ? "active" : ""}" title="Toggle blue highlight">★</button>
+            <button type="button" class="icon-btn del" title="Remove block">×</button>
+          </div>
+        `;
+
+        const labelInput = row.querySelector(".sched-label");
+        const timeInput = row.querySelector(".sched-time");
+
+        labelInput.addEventListener("change", () => {
+          schedule[idx].label = labelInput.value.trim() || "Block";
+          saveSchedule();
+        });
+        timeInput.addEventListener("change", () => {
+          schedule[idx].time = timeInput.value.trim() || "—";
+          saveSchedule();
+        });
+
+        [labelInput, timeInput].forEach((inp) => {
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") inp.blur();
+          });
+        });
+
+        row.querySelector(".star").addEventListener("click", () => {
+          schedule[idx].highlight = !schedule[idx].highlight;
+          saveSchedule();
+          renderSchedule();
+        });
+
+        row.querySelector(".del").addEventListener("click", () => {
+          schedule.splice(idx, 1);
+          saveSchedule();
+          renderSchedule();
+        });
+
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("addBlockForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const labelEl = document.getElementById("newLabelInput");
+      const timeEl = document.getElementById("newTimeInput");
+      const label = labelEl.value.trim();
+      const time = timeEl.value.trim() || "—";
+      if (!label) return;
+
+      schedule.push({
+        id: "s-" + Date.now(),
+        label,
+        time,
+        highlight: false
+      });
+      labelEl.value = "";
+      timeEl.value = "";
+      saveSchedule();
+      renderSchedule();
+    });
+
+    function renderStatuses() {
+      const container = document.getElementById("statusContainer");
+      container.innerHTML = "";
+
+      PEOPLE.forEach((person) => {
+        const currentKey = statuses[person.id] || "open";
+        const currentObj = STATUS_OPTIONS.find((o) => o.key === currentKey) || STATUS_OPTIONS[0];
+
+        const block = document.createElement("div");
+        block.className = "person-block";
+        block.innerHTML = `
+          <div class="person-top">
+            <div class="person-name"><span>${person.emoji}</span><span>${person.name}</span></div>
+            <span class="status-pill ${currentObj.key}">${currentObj.label}</span>
+          </div>
+          <div class="btn-grid"></div>
+        `;
+
+        const grid = block.querySelector(".btn-grid");
+        STATUS_OPTIONS.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "status-btn" + (opt.key === currentKey ? ` active ${opt.key}` : "");
+          btn.textContent = opt.label;
+          btn.addEventListener("click", () => {
+            statuses[person.id] = opt.key;
+            localStorage.setItem(STATUS_KEY, JSON.stringify(statuses));
+            renderStatuses();
+          });
+          grid.appendChild(btn);
+        });
+
+        container.appendChild(block);
+      });
+    }
+
+    renderSchedule();
+    renderStatuses();
+  </script>
+</body>
+</html>
